@@ -52,6 +52,8 @@ function detail(x){
  h+='<h2>'+groups[i]+'</h2><section class="box tight">'+part.map(([r,n])=>{
  const q=questions[r.id],answer=from&&a[r.id]!=null&&r.when(a)&&q.when(a)?'<small class="your">初筛回答 · '+(q.opts[a[r.id]]??'不确定')+'</small>':'';
  return '<div class="rule"><input type="checkbox" data-mark="'+n+'" aria-label="已核对 '+esc(r.text)+'" '+(set.has(n)?'checked':'')+'><div>'+line(r)+answer+'</div></div>'}).join('')+'</section>'}
+ const procedure=x.level==='本'?note('由学生申请，经班级推选、学院初审复审及公示，再报学校审定。',U(7),'第十一条'):x.level!==all?note('学生向学院申请，学院初评、公示后报学校复核审定。材料与时间以学院通知为准。',G(9),'第三十三、三十四条'):null;
+ if(procedure)h+='<h2>申请流程</h2><section class="box">'+line(procedure)+'</section>';
  return h+'<h2>补充说明与例外</h2><section class="box tight">'+x.notes.map(n=>'<div class="rule">'+line(n)+'</div>').join('')+'</section><h2>文件与评选记录</h2>'+x.files.map(i=>docRow(docs[i])).join('')+'<p class="warning">私人制作，非学校官方网站。材料、名额、院内评分与申报日期以当年通知为准。公示时间不等于申报时间。</p>'+nav(from?'result':'list',from?'回到筛选结果':'返回奖项列表','primary')
 }
 function pool(){
@@ -79,11 +81,12 @@ function current(step){
 }
 function block(q){
  const refs=new Map();
+ if(q.id==='region')for(const [p,t] of [[37,'港澳及华侨'],[40,'台湾学生'],[43,'国际学生']])refs.set(P(p),t);
  if(q.id==='entryD'||q.id==='entryM')refs.set(G(q.id==='entryD'?5:6),'第十八、十九条');
  for(const x of pool())for(const r of x.rows)if(r.id===q.id&&r.when(a))refs.set(r.src,r.ref);
  const choices=q.opts.map((v,i)=>chip(v,a[q.id]===i,'data-q="'+q.id+'" data-v="'+i+'"'));
  if(q.id!=='region'&&q.id!=='level')choices.push(chip('不确定',a[q.id]===-1,'data-q="'+q.id+'" data-v="-1"'));
- let src=[...refs].slice(0,3).map(([url,ref])=>ext(url,ref)).join(' ');
+ let src=[...refs].slice(0,4).map(([url,ref])=>ext(url,ref)).join(' ');
  return `<fieldset id="f-${q.id}"><legend>${q.title}</legend>${q.tip?'<small>'+q.tip+'</small>':''}<div class="chips">${choices.join('')}</div>${src?'<details><summary>查看依据</summary>'+src+'</details>':''}</fieldset>`
 }
 const steps=['先确认参评身份','核对基本条件','核对学业与参评情况','补充专项条件'];
@@ -93,6 +96,7 @@ function quiz(i){
  let h=head(steps[i],i===2&&a.level>0?'核对本轮毕业年份和学业情况。具体评分由学院确定。':intro[i])+'<div class="steps">'+steps.map((_,n)=>'<span class="'+(n<=i?'green':'')+'"></span>').join('')+'第 '+(i+1)+' / 4 步</div>';
  if(i===0)h+=block({id:'level',opts:levels,title:'你的参评学段是？'})+(a.level>0?'<p class="warning">'+ext(G(9),'硕博连读、直博如何选择参评身份？')+'</p>':'');
  h+=qs.map(block).join('');
+ if(i===0&&a.region===2&&a.level>0)h+='<p class="warning">'+ext(P(37),'省级细则中，华侨学生的适用学段为本专科。本次未将该专项纳入硕博筛选。')+'</p>';
  if(i===0)h+='<label class="college">学院或专业（选填）<input id="college" placeholder="用于优先展示相关专项线索" maxlength="24" value="'+esc(a.college)+'"></label>';
  if(!qs.length)h+='<p class="box">根据已有回答，暂时没有需要补充的问题。可直接查看结果或返回修改。</p>';
  return h+`<div class="actions">${i?nav('q'+(i-1),'上一步'):''}${i&&i<3?nav('result','先看结果'):''}<button class="primary" data-next="${i}" ${a.level==null?'disabled':''}>${i===3||!qs.length?'查看筛选结果':'继续核对'}</button></div>`
